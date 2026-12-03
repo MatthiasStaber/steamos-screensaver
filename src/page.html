@@ -1,0 +1,118 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>steamOS Screensaver</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; cursor: none; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+/*__CORE__*/
+</script>
+<script>
+/*__EFFECTS__*/
+</script>
+<script>
+"use strict";
+// Steam Big Picture screensaver: plays tarang effects (JS ports) on the art
+// (random effect, full-screen canvas, black, next effect after a short pause).
+const ART = /*__ART__*/;
+const SCREEN_COLS = 110;   // terminal width the screen pretends to be (cell size)
+const PAUSE_MS = 1000;     // pause before the next effect
+const FPS_DT = Math.floor(1e9 / 60);
+
+const cv = document.getElementById("c");
+const ctx = cv.getContext("2d");
+let W, H, cw, ch, SC, SR, offX, offY;
+
+function resize() {
+  const dpr = window.devicePixelRatio || 1;
+  W = window.innerWidth; H = window.innerHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  cw = Math.floor(W / SCREEN_COLS); ch = cw * 2;
+  SC = Math.floor(W / cw); SR = Math.floor(H / ch);
+  offX = Math.floor((W - SC * cw) / 2); offY = Math.floor((H - SR * ch) / 2);
+}
+
+// block + box glyphs drawn as shapes so they tile seamlessly like a terminal font
+const RECTS = {
+  "█": [[0, 0, 1, 1]], "▀": [[0, 0, 1, .5]], "▄": [[0, .5, 1, .5]],
+  "▂": [[0, .75, 1, .25]], "▁": [[0, .875, 1, .125]],
+  "▌": [[0, 0, .5, 1]], "▍": [[0, 0, .375, 1]], "▎": [[0, 0, .25, 1]], "▏": [[0, 0, .125, 1]],
+  "▖": [[0, .5, .5, .5]], "▗": [[.5, .5, .5, .5]], "▘": [[0, 0, .5, .5]], "▝": [[.5, 0, .5, .5]],
+  "▙": [[0, 0, .5, 1], [.5, .5, .5, .5]], "▛": [[0, 0, 1, .5], [0, .5, .5, .5]],
+  "▜": [[0, 0, 1, .5], [.5, .5, .5, .5]], "▟": [[.5, 0, .5, 1], [0, .5, .5, .5]],
+};
+const BOX = {
+  "═": (px, py, cx, cy, dx, dy) => [[px, cy - dy, px + cw, cy - dy], [px, cy + dy, px + cw, cy + dy]],
+  "║": (px, py, cx, cy, dx, dy) => [[cx - dx, py, cx - dx, py + ch], [cx + dx, py, cx + dx, py + ch]],
+  "╔": (px, py, cx, cy, dx, dy) => [[px + cw, cy - dy, cx - dx, cy - dy, cx - dx, py + ch], [px + cw, cy + dy, cx + dx, cy + dy, cx + dx, py + ch]],
+  "╗": (px, py, cx, cy, dx, dy) => [[px, cy - dy, cx + dx, cy - dy, cx + dx, py + ch], [px, cy + dy, cx - dx, cy + dy, cx - dx, py + ch]],
+  "╚": (px, py, cx, cy, dx, dy) => [[cx - dx, py, cx - dx, cy + dy, px + cw, cy + dy], [cx + dx, py, cx + dx, cy - dy, px + cw, cy - dy]],
+  "╝": (px, py, cx, cy, dx, dy) => [[cx + dx, py, cx + dx, cy + dy, px, cy + dy], [cx - dx, py, cx - dx, cy - dy, px, cy - dy]],
+};
+function drawCell(r, x, y, color) {
+  const px = offX + x * cw, py = offY + y * ch;
+  if (RECTS[r]) {
+    ctx.fillStyle = color;
+    for (const q of RECTS[r]) ctx.fillRect(px + q[0] * cw, py + q[1] * ch, q[2] * cw + 0.5, q[3] * ch + 0.5);
+  } else if (BOX[r]) {
+    ctx.strokeStyle = color; ctx.lineWidth = Math.max(1, cw * 0.15);
+    ctx.beginPath();
+    for (const p of BOX[r](px, py, px + cw / 2, py + ch / 2, cw * 0.24, ch * 0.11)) {
+      ctx.moveTo(p[0], p[1]);
+      for (let i = 2; i < p.length; i += 2) ctx.lineTo(p[i], p[i + 1]);
+    }
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = color;
+    ctx.fillText(r, px + cw / 2, py + ch / 2);
+  }
+}
+function render(frame) {
+  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+  ctx.font = `${Math.round(ch * 0.8)}px "DejaVu Sans Mono", "Noto Sans Mono", monospace`;
+  ctx.textBaseline = "middle"; ctx.textAlign = "center";
+  for (let y = 0; y < frame.height; y++) for (let x = 0; x < frame.width; x++) {
+    const c = frame.cells[y * frame.width + x];
+    if (c.rune === " " || c.width === 0) continue;
+    const fg = c.style && c.style.fg && c.style.fg.set ? `rgb(${c.style.fg.r},${c.style.fg.g},${c.style.fg.b})` : "#ffffff";
+    drawCell(c.rune, x, y, fg);
+  }
+}
+
+const NAMES = Object.keys(globalThis.TARANG_EFFECTS);
+let player, last = null, pauseUntil = 0, lastNow = 0;
+function randomSeed() { return BigInt(Math.floor(Math.random() * 2 ** 32)) * 4294967296n + BigInt(Math.floor(Math.random() * 2 ** 32)); }
+function start() {
+  const q = new URLSearchParams(location.search).get("fx"); // testing only
+  const pool = NAMES.length > 1 ? NAMES.filter(n => n !== last) : NAMES;
+  last = NAMES.includes(q) ? q : pool[Math.floor(Math.random() * pool.length)];
+  player = new TarangCore.Player(TarangCore.centerText(ART, SC, SR), globalThis.TARANG_EFFECTS[last](), { seed: randomSeed(), width: SC, height: SR });
+  render(player.frame);
+}
+
+function loop(nowMs) {
+  const dtNs = Math.round((nowMs - lastNow) * 1e6);
+  lastNow = nowMs;
+  if (player.done) {
+    if (!pauseUntil) pauseUntil = nowMs + PAUSE_MS;
+    else if (nowMs >= pauseUntil) { pauseUntil = 0; start(); }
+  } else if (dtNs > 0) {
+    if (player.advance(dtNs)) render(player.frame);
+  }
+  requestAnimationFrame(loop);
+}
+
+window.addEventListener("resize", () => { resize(); start(); });
+resize();
+start();
+requestAnimationFrame(now => { lastNow = now; requestAnimationFrame(loop); });
+</script>
+</body>
+</html>
