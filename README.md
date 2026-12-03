@@ -21,12 +21,12 @@ The three effects here are line-by-line JavaScript ports of tarang’s Go code. 
 against tarang’s own recordings, every frame matches: same characters, colours and
 timing.
 
-tarang’s effects are inspired by
+tarang’s effects are inspired by the legendary
 [TerminalTextEffects](https://github.com/ChrisBuilds/terminaltexteffects) (TTE) by
 ChrisBuilds, a Python tool and library for terminal text effects.
 
 This repo uses only three effects. tarang has 38, and TTE has a large set of its own, so
-take a look at both if you like what you see here.
+take a look at both if you like what you see here. Get creative and use those AI subscriptions for something fun.
 
 The lettering uses the FIGlet font ANSI Shadow from
 [xero/figlet-fonts](https://github.com/xero/figlet-fonts).
@@ -35,7 +35,7 @@ Licences and details are in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 The code was written by [Claude Code](https://claude.com/claude-code). I told it what I
 wanted, it read through tarang’s library and ported the effects, and after a few rounds of
-tweaks it ended up where I wanted it.
+tweaks... here we are.
 
 ## Install on the Steam Deck
 
