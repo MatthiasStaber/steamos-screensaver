@@ -89,13 +89,23 @@ function render(frame) {
 const NAMES = Object.keys(globalThis.TARANG_EFFECTS);
 let player, last = null, pauseUntil = 0, lastNow = 0;
 function randomSeed() { return BigInt(Math.floor(Math.random() * 2 ** 32)) * 4294967296n + BigInt(Math.floor(Math.random() * 2 ** 32)); }
+// Shuffled rounds: every effect plays once per round, in a new random order each
+// round; a round never starts with the effect that ended the last one.
+let bag = [];
+function nextFromBag() {
+  if (bag.length === 0) {
+    bag = NAMES.slice();
+    for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; }
+    if (bag.length > 1 && bag[0] === last) [bag[0], bag[1]] = [bag[1], bag[0]];
+  }
+  return bag.shift();
+}
 function start() {
   // Steam creates the screensaver view at 1x1 and resizes it a moment later:
   // wait for a real size instead of crashing (cw = 0 -> SC = Infinity).
   if (!(cw > 0 && SC > 0 && SR > 0 && isFinite(SC) && isFinite(SR))) { player = null; return; }
   const q = new URLSearchParams(location.search).get("fx"); // testing only
-  const pool = NAMES.length > 1 ? NAMES.filter(n => n !== last) : NAMES;
-  last = NAMES.includes(q) ? q : pool[Math.floor(Math.random() * pool.length)];
+  last = NAMES.includes(q) ? q : nextFromBag();
   player = new TarangCore.Player(TarangCore.centerText(ART, SC, SR), globalThis.TARANG_EFFECTS[last](), { seed: randomSeed(), width: SC, height: SR });
   render(player.frame);
 }

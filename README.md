@@ -4,7 +4,8 @@ https://github.com/user-attachments/assets/379ec647-27ad-4019-9bdd-7dff5d3f5660
 
 A custom screensaver for Steam Big Picture and the Steam Deck. It shows “steamOS” in big
 ANSI Shadow letters and plays a random terminal text effect on it: laseretch, thunderstorm,
-fireworks or colorshift. After each effect it pauses briefly and starts the next.
+fireworks or colorshift. After each effect it pauses briefly and starts the next. The
+effects come in shuffled rounds: each plays once per round, in a new random order.
 
 ```
 ███████╗████████╗███████╗ █████╗ ███╗   ███╗ ██████╗ ███████╗
