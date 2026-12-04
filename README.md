@@ -1,6 +1,6 @@
 # steamos-screensaver
 
-https://github.com/user-attachments/assets/379ec647-27ad-4019-9bdd-7dff5d3f5660
+https://github.com/user-attachments/assets/f91269a9-b55a-4d59-b9d5-209670279337
 
 A custom screensaver for Steam Big Picture and the Steam Deck. It shows “steamOS” in big
 ANSI Shadow letters and plays a random terminal text effect on it: laseretch, thunderstorm,
