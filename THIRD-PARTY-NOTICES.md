@@ -2,12 +2,12 @@
 
 ## tarang
 
-The effects in `src/effects/` (laseretch, thunderstorm, fireworks) and the core types in
+The effects in `src/effects/` (laseretch, thunderstorm, fireworks, colorshift) and the core types in
 `src/core.js` are JavaScript ports of [tarang](https://github.com/vyrx-dev/tarang) by
 vyrx-dev ([site](https://vyrx-dev.github.io/tarang)), a Go library of terminal text
 animations. The ports follow tarang's code line by line: same algorithms, constants,
 default colours, random-number streams and timing, with these changes: thunderstorm
-(flash curve, lightning branches) and laseretch (20 % fewer sparks); the changes are
+(flash curve, lightning branches) and laseretch (20 % fewer sparks), and colorshift holds its final stripes 3 s and then reports done; the changes are
 marked with comments in the code.
 
 ```

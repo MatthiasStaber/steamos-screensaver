@@ -3,8 +3,8 @@
 https://github.com/user-attachments/assets/379ec647-27ad-4019-9bdd-7dff5d3f5660
 
 A custom screensaver for Steam Big Picture and the Steam Deck. It shows “steamOS” in big
-ANSI Shadow letters and plays a random terminal text effect on it: laseretch, thunderstorm
-or fireworks. After each effect it pauses briefly and starts the next.
+ANSI Shadow letters and plays a random terminal text effect on it: laseretch, thunderstorm,
+fireworks or colorshift. After each effect it pauses briefly and starts the next.
 
 ```
 ███████╗████████╗███████╗ █████╗ ███╗   ███╗ ██████╗ ███████╗
@@ -19,18 +19,20 @@ or fireworks. After each effect it pauses briefly and starts the next.
 
 The effects come from [tarang](https://github.com/vyrx-dev/tarang) by vyrx-dev
 ([showcase](https://vyrx-dev.github.io/tarang)), a Go library of terminal text animations.
-The three effects here are line-by-line JavaScript ports of tarang’s Go code. Tested
+The four effects here are line-by-line JavaScript ports of tarang’s Go code. Tested
 against tarang’s own recordings, every frame matched: same characters, colours and
 timing. Since then two effects have small tweaks for a full screen: thunderstorm has one
 clean flash per strike and at most two branches that keep their distance from the bolt
 (on a full screen the original branches clumped together), and laseretch throws 20 %
-fewer sparks. Fireworks is unchanged.
+fewer sparks. Fireworks is unchanged. Colorshift ends with tarang's rainbow stripes and holds them
+3 seconds longer, then the next effect starts (tarang keeps it running unless a duration
+is set).
 
 tarang’s effects are inspired by the legendary
 [TerminalTextEffects](https://github.com/ChrisBuilds/terminaltexteffects) (TTE) by
 ChrisBuilds, a Python tool and library for terminal text effects.
 
-This repo uses only three effects. tarang has 38, and TTE has a large set of its own, so
+This repo uses only four effects. tarang has 38, and TTE has a large set of its own, so
 take a look at both if you like what you see here. Get creative and use those AI subscriptions for something fun.
 
 The lettering uses the FIGlet font ANSI Shadow from
@@ -66,7 +68,7 @@ install script or plugin.
 ## Try it in a browser
 
 Open `steamos/index.html` in a browser. To watch one effect only, add `?fx=laseretch`,
-`?fx=thunderstorm` or `?fx=fireworks` to the address.
+`?fx=thunderstorm`, `?fx=fireworks` or `?fx=colorshift` to the address.
 
 ## Make your own text
 
