@@ -170,6 +170,7 @@
   const COOL_STOPS = [hex("#ffe680"), hex("#ff7b00")];
   const SPARK_STOPS = [hex("#ffffff"), hex("#ffe680"), hex("#ff7b00"), hex("#1a0900")];
   const SPAWN_COLOR = hex("#ffe680");
+  const SPARK_RATE = 0.8; // share of etched cells that throw a spark
   const SPARK_SYMBOLS = [".", ",", "*"];
 
   function lineSymbol(dx, dy) {
@@ -356,7 +357,8 @@
         l.spawnTick[cell.glyph] = 0; l.activeCount++;
       }
       buildBeam(cell.col, cell.row);
-      emitSpark(cell.col, cell.row);
+      // changed from TTE (one spark per etched cell felt too busy): skip some sparks
+      if (SPARK_RATE >= 1 || l.rng.float64() < SPARK_RATE) emitSpark(cell.col, cell.row);
     }
 
     function buildBeam(col, row) {

@@ -20,8 +20,11 @@ or fireworks. After each effect it pauses briefly and starts the next.
 The effects come from [tarang](https://github.com/vyrx-dev/tarang) by vyrx-dev
 ([showcase](https://vyrx-dev.github.io/tarang)), a Go library of terminal text animations.
 The three effects here are line-by-line JavaScript ports of tarang’s Go code. Tested
-against tarang’s own recordings, every frame matches: same characters, colours and
-timing.
+against tarang’s own recordings, every frame matched: same characters, colours and
+timing. Since then two effects have small tweaks for a full screen: thunderstorm has one
+clean flash per strike and at most two branches that keep their distance from the bolt
+(on a full screen the original branches clumped together), and laseretch throws 20 %
+fewer sparks. Fireworks is unchanged.
 
 tarang’s effects are inspired by the legendary
 [TerminalTextEffects](https://github.com/ChrisBuilds/terminaltexteffects) (TTE) by

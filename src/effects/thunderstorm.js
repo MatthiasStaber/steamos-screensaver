@@ -207,6 +207,15 @@
     }
     return curveY(t, y2);
   }
+  // One clean flash instead of tarang's overshooting ease (which pulsed 3-4 times):
+  // rise to the peak in FLASH_RISE ticks, then fade smoothly back to the storm colour.
+  const FLASH_RISE = 4;
+  function flashFrame(u) {
+    const peak = Math.trunc(FLASH_FRAMES / 2), total = FLASH_FRAMES * FLASH_DUR, step = Math.max(u - 1, 0);
+    if (step < FLASH_RISE) return Math.round(peak * (step + 1) / FLASH_RISE);
+    const t = Math.min((step - FLASH_RISE) / (total - FLASH_RISE - 1), 1);
+    return Math.min(FLASH_FRAMES - 1, peak + Math.round((FLASH_FRAMES - 1 - peak) * (1 - (1 - t) ** 2)));
+  }
   function easedFrame(u, frames, duration, y2, circular) {
     let step = Math.max(u - 1, 0);
     const total = frames * duration;
@@ -588,16 +597,40 @@
       s.strikeY2 = -0.6 + 1.0 * s.rng.float64();
     }
 
+    // Changed from tarang/TTE (on a full screen TTE's branches braid into one clump):
+    // TTE's main walk unchanged; branches keep a one-cell gap and lean away a little; max 2.
     function setupStrike(col, row, branch) {
-      if (!branch) { col = 1 + s.rng.below(s.width); row = s.height; }
-      let branchPending = branch;
+      let path = null, pi = 0;
+      if (!branch) {
+        col = 1 + s.rng.below(s.width); row = s.height; s.taken = new Set(); path = []; s.branchCount = 0;
+        for (let r = row, c = col; r >= 1; r--) { // main bolt walked first, cells reserved
+          const sym = STRIKE_SYMBOLS[s.rng.below(STRIKE_SYMBOLS.length)];
+          path.push(sym); s.taken.add(r * 4096 + c);
+          if (sym === "\\") c++; else if (sym === "/") c--;
+        }
+      }
+      let branchPending = branch, dir = 0, away = "|", back = "|";
       while (row >= 1) {
         let symbol;
         if (branchPending) {
           if (s.rng.below(2) === 1) { col++; symbol = "\\"; } else { col--; symbol = "/"; }
+          dir = symbol === "\\" ? 1 : -1; away = symbol; back = dir > 0 ? "/" : "\\";
         } else {
-          symbol = STRIKE_SYMBOLS[s.rng.below(STRIKE_SYMBOLS.length)];
+          symbol = path ? path[pi++] : STRIKE_SYMBOLS[s.rng.below(STRIKE_SYMBOLS.length)];
         }
+        const GAP = 2;
+        // a branch keeps GAP free cells to every other bolt piece (no thick double bolt):
+        // if the step comes too close it bends away, if that is too close too it ends
+        if (branch && !branchPending) {
+          const near = (r, c) => { for (let k = -GAP; k <= GAP; k++) if (s.taken.has(r * 4096 + c + k)) return true; return false; };
+          const r = s.rng.float64(); // TTE's free choice, with a light push away from the bolt
+          symbol = r < 0.45 ? away : r < 0.8 ? "|" : back;
+          if (near(row, col)) {
+            const alt = col + dir;
+            if (!near(row, alt)) { col = alt; symbol = away; } else break;
+          }
+        }
+        if (branch) s.taken.add(row * 4096 + col);
         const idx = acquireStrike();
         const st = s.strikes[idx];
         st.symbol = symbol; st.col = col; st.row = row; st.phase = S_HIDDEN; st.visible = false;
@@ -605,8 +638,8 @@
         row--;
         if (symbol === "\\") col++; else if (symbol === "/") col--;
         s.stPending.push(idx);
-        if (s.rng.float64() < s.branchChance && !branchPending) {
-          s.branchChance -= BRANCH_STEP;
+        if (s.rng.float64() < s.branchChance && !branchPending && s.branchCount < 2) { // TTE: up to 5
+          s.branchChance -= BRANCH_STEP; s.branchCount++;
           setupStrike(parentCol, parentRow, true);
         }
         branchPending = false;
@@ -829,7 +862,7 @@
       if (frame === start - 1) return s.colAt(pal, 0);
       const u = Math.max(frame - start + 1, 1);
       switch (scene) {
-        case T_FLASH: return s.colAt(pal, easedFrame(u, FLASH_FRAMES, FLASH_DUR, s.tY2[i], false));
+        case T_FLASH: return s.colAt(pal, flashFrame(u));
         case T_GLOW: return s.colAt(pal, Math.min(Math.trunc((u - 1) / TEXT_GLOW_DUR), TEXT_GLOW_FRAMES - 1));
         default: return s.colAt(pal, Math.min(Math.trunc((u - 1) / TEXT_FADE_DUR), TEXT_FADE_FRAMES - 1));
       }
@@ -849,7 +882,7 @@
         case S_STATIC: return s.bolt;
         case S_FLASH: {
           const u = Math.max(s.tick - st.flashStart + 1, 1);
-          return s.strikeFlash[easedFrame(u, FLASH_FRAMES, FLASH_DUR, st.y2, false)];
+          return s.strikeFlash[flashFrame(u)];
         }
         case S_FADE: {
           const start = st.fadeStart;
